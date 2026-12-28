@@ -37,7 +37,7 @@ const NAV_LINKS = [
   { href: "/med", label: "Med School Rankings", icon: Stethoscope, group: "Rankings" },
   { href: "/mba", label: "MBA Program Rankings", icon: Briefcase, group: "Rankings" },
   { href: "/trade", label: "Trade & Technical", icon: Wrench, group: "Rankings" },
-  { href: "/trending", label: "Trending Matchups", icon: Compass, group: "Discover" },
+  { href: "/trending", label: "Big Matchups", icon: Compass, group: "Discover" },
   { href: "/social", label: "Social Communities", icon: Users, group: "Discover" },
   { href: "/messages", label: "Messages", icon: MessageCircle, group: "Discover" },
   { href: "/notifications", label: "Notifications", icon: Bell, group: "Discover" },
@@ -101,16 +101,9 @@ export default function Nav() {
             <GlobalSearch />
           </div>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             <ThemeToggle />
             <NotificationBell />
-            <Link
-              href="/search"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card md:hidden"
-              aria-label="Search"
-            >
-              <SearchIcon className="h-4 w-4" />
-            </Link>
 
 
 {user && (
@@ -157,8 +150,7 @@ export default function Nav() {
                 data-testid="button-signin"
               >
                 <LogIn className="h-4 w-4" />
-                <span className="hidden sm:inline">Sign in to make your profile</span>
-                <span className="sm:hidden">Sign in</span>
+                <span className="whitespace-nowrap">Sign in</span>
               </button>
             )}
           </div>

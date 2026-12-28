@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getDomain, getLogoUrl } from "@/lib/schoolPhotos";
 
 type Props = {
@@ -15,20 +15,15 @@ const ROUND: Record<NonNullable<Props["rounded"]>, string> = {
 };
 
 export default function SchoolLogo({ id, name, color = "#7C3AED", size = 32, rounded = "lg", className = "" }: Props) {
-  // Build a deterministic fallback chain. Try each URL in order; on error advance.
-  const overrideUrl = getLogoUrl(id);
-  const isOverride = overrideUrl && !overrideUrl.startsWith("https://logo.clearbit.com/");
+  // Try each source in order; on error move to the next, then fall back to a monogram.
+  const override = getLogoUrl(id);
   const domain = getDomain(id);
-  const sources: string[] = [];
-  if (isOverride && overrideUrl) sources.push(overrideUrl);
-  if (domain) {
-    sources.push(`https://logo.clearbit.com/${domain}`);
-    // Google's favicon CDN is the most reliable third fallback (rarely blocked, always returns
-    // *something* — even for tiny .edu sites — and the high-res 128px size renders cleanly).
-    sources.push(`https://www.google.com/s2/favicons?domain=${domain}&sz=128`);
-  }
+  const icon = domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=128` : undefined;
+  const sources = [...new Set([override, icon].filter((x): x is string => !!x))];
 
   const [idx, setIdx] = useState(0);
+  // A new school starts again from its best source.
+  useEffect(() => setIdx(0), [id]);
   const initial = (name || "?").trim().charAt(0).toUpperCase();
   const dim = { width: size, height: size };
 
@@ -45,7 +40,8 @@ export default function SchoolLogo({ id, name, color = "#7C3AED", size = 32, rou
           height={size}
           loading="lazy"
           referrerPolicy="no-referrer"
-          className="w-full h-full object-contain p-1"
+          className="w-full h-full object-contain"
+          style={{ padding: Math.max(3, Math.round(size * 0.1)) }}
           onError={() => setIdx((i) => i + 1)}
         />
       </div>

@@ -70,14 +70,14 @@ export function Wordmark({ size = "md", withTagline = false }: WordmarkProps) {
   return (
     <div className="leading-none">
       <div
-        className={`font-display font-black tracking-tight ${wordSize} text-white drop-shadow-sm`}
+        className={`font-display font-black tracking-tight ${wordSize} text-foreground`}
         style={{ letterSpacing: "-0.035em" }}
       >
         Explorisity
       </div>
 
       {withTagline && (
-        <div className="mt-1 text-[10px] font-black uppercase tracking-[0.18em] text-white/80">
+        <div className="mt-1 hidden text-[10px] sm:block font-black uppercase tracking-[0.18em] text-muted-foreground">
           Explore · Compare · Connect
         </div>
       )}

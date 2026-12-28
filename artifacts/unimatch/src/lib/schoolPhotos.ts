@@ -149,6 +149,25 @@ export const SCHOOL_DOMAINS: Record<string, string> = {
   lafayette: "lafayette.edu", bucknell: "bucknell.edu", wesleyan: "wesleyan.edu",
   kenyon: "kenyon.edu", macalester: "macalester.edu", whitman: "whitman.edu",
   reed: "reed.edu", dickinson: "dickinson.edu",
+  // Added so these schools show a real logo
+  "colorado-college": "coloradocollege.edu", "sewanee": "sewanee.edu", "rhodes": "rhodes.edu", "furman": "furman.edu",
+  "depauw": "depauw.edu", "connecticut-college": "conncoll.edu", "skidmore": "skidmore.edu", "sarah-lawrence": "sarahlawrence.edu",
+  "st-olaf": "stolaf.edu", "lawrence": "lawrence.edu", "beloit": "beloit.edu", "franklin-marshall": "fandm.edu",
+  "union-ny": "union.edu", "muhlenberg": "muhlenberg.edu", "allegheny": "allegheny.edu", "gettysburg": "gettysburg.edu",
+  "wabash": "wabash.edu", "denison": "denison.edu", "kalamazoo": "kzoo.edu", "earlham": "earlham.edu",
+  "wooster": "wooster.edu", "saint-louis": "slu.edu", "santa-clara": "scu.edu", "depaul": "depaul.edu",
+  "seton-hall": "shu.edu", "fairfield": "fairfield.edu", "bentley": "bentley.edu", "bryant": "bryant.edu",
+  "tulsa": "utulsa.edu", "quinnipiac": "qu.edu", "elon": "elon.edu", "rollins": "rollins.edu",
+  "stetson": "stetson.edu", "samford": "samford.edu", "ole-miss": "olemiss.edu", "mississippi-state": "msstate.edu",
+  "louisville": "louisville.edu", "uab": "uab.edu", "south-florida": "usf.edu", "ucf": "ucf.edu",
+  "delaware": "udel.edu", "vermont": "uvm.edu", "maine": "umaine.edu", "new-hampshire": "unh.edu",
+  "rhode-island": "uri.edu", "albany": "albany.edu", "binghamton": "binghamton.edu", "oklahoma-state": "okstate.edu",
+  "kansas-state": "k-state.edu", "miami-ohio": "miamioh.edu", "james-madison": "jmu.edu", "george-mason": "gmu.edu",
+  "umbc": "umbc.edu", "fiu": "fiu.edu", "temple": "temple.edu", "hofstra": "hofstra.edu",
+  "st-johns": "stjohns.edu", "providence": "providence.edu", "rowan": "rowan.edu", "tcnj": "tcnj.edu",
+  "njit": "njit.edu", "drake": "drake.edu", "dayton": "udayton.edu", "loyola-marymount": "lmu.edu",
+  "usd": "sandiego.edu", "san-francisco": "usfca.edu", "occidental": "oxy.edu", "college-of-charleston": "charleston.edu",
+  "belmont": "belmont.edu", "new-mexico-state": "nmsu.edu", "north-dakota-state": "ndsu.edu",
   // Service academies + niche
   "west-point": "westpoint.edu", annapolis: "usna.edu", navy: "usna.edu",
   usma: "westpoint.edu", usna: "usna.edu", usafa: "usafa.edu",
@@ -582,12 +601,12 @@ export function getDomain(id: string): string | undefined {
 
 // Returns the best available logo URL for a school:
 //  1. Hand-curated Wikipedia PNG thumbnail (highest quality)
-//  2. Clearbit logo CDN (good coverage for .edu/.ac.uk domains)
+//  2. The school site's own icon, through Google's icon service
 //  3. undefined → SchoolLogo will render a colored monogram fallback
 export function getLogoUrl(id: string): string | undefined {
   if (LOGO_OVERRIDES[id]) return LOGO_OVERRIDES[id];
   const d = getDomain(id);
-  return d ? `https://logo.clearbit.com/${d}` : undefined;
+  return d ? `https://www.google.com/s2/favicons?domain=${d}&sz=128` : undefined;
 }
 
 // Returns an ordered list of campus photos for a school. Famous schools have

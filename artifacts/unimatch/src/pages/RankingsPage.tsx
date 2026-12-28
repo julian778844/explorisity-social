@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { Link } from "wouter";
 import { universities } from "@/data/universities";
-import { TrendingUp, Award, DollarSign, Microscope, Users, ArrowUpDown, Gem } from "lucide-react";
+import { TrendingUp, Award, DollarSign, Microscope, ArrowUpDown, Gem } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import SchoolLogo from "@/components/SchoolLogo";
 
@@ -12,16 +12,14 @@ type SortKey =
   | "careerOutcomes.medianSalary"
   | "scores.academics"
   | "research.prestige"
-  | "studentSatisfaction"
   | "acceptanceRate";
 
 const sortOptions: { key: SortKey; label: string; icon: React.ElementType; help: string }[] = [
-  { key: "prestigeScore", label: "Prestige", icon: Award, help: "Selectivity + salary + research + tier + employment" },
-  { key: "valueScore", label: "Value", icon: Gem, help: "Salary-to-cost + employment + affordability" },
-  { key: "careerOutcomes.medianSalary", label: "Salary", icon: DollarSign, help: "Median graduate salary" },
-  { key: "scores.academics", label: "Academics", icon: TrendingUp, help: "Academic rigor index" },
-  { key: "research.prestige", label: "Research", icon: Microscope, help: "Faculty research output" },
-  { key: "studentSatisfaction", label: "Satisfaction", icon: Users, help: "Student satisfaction index" },
+  { key: "prestigeScore", label: "Prestige", icon: Award, help: "National rank and selectivity, plus estimated salary, research and employment" },
+  { key: "valueScore", label: "Value", icon: Gem, help: "Tuition, plus estimated salary and employment" },
+  { key: "careerOutcomes.medianSalary", label: "Salary", icon: DollarSign, help: "Estimated from school tier. Not reported by the school." },
+  { key: "scores.academics", label: "Academics", icon: TrendingUp, help: "Estimated score" },
+  { key: "research.prestige", label: "Research", icon: Microscope, help: "Estimated score" },
   { key: "acceptanceRate", label: "Selectivity", icon: ArrowUpDown, help: "Lower acceptance = more selective" },
 ];
 
@@ -82,7 +80,6 @@ export default function RankingsPage() {
       case "careerOutcomes.medianSalary": return `$${(uni.careerOutcomes.medianSalary / 1000).toFixed(0)}k`;
       case "scores.academics": return `${uni.scores.academics}/100`;
       case "research.prestige": return `${uni.research.prestige}/100`;
-      case "studentSatisfaction": return `${uni.studentSatisfaction}/100`;
       case "acceptanceRate": return `${uni.acceptanceRate}%`;
     }
   }
@@ -93,7 +90,7 @@ export default function RankingsPage() {
         <h1 className="text-4xl font-black tracking-tight mb-2">Rankings</h1>
         <p className="text-muted-foreground">
           Sort and filter {universities.length.toLocaleString()}+ universities by what matters to you.
-          <span className="block text-xs mt-1 opacity-70">Composite scores from selectivity, salary, research output, employment and tuition — not editorial guesswork.</span>
+          <span className="block text-xs mt-1 opacity-70">Scores mix listed acceptance rates, tuition and rank with our own estimates for salary, research and employment.</span>
         </p>
       </div>
 
@@ -173,7 +170,7 @@ export default function RankingsPage() {
                   <div className="font-mono font-bold">{uni.valueScore}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Salary</div>
+                  <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Est. salary</div>
                   <div className="font-mono font-bold text-emerald-500">${(uni.careerOutcomes.medianSalary / 1000).toFixed(0)}k</div>
                 </div>
                 <div>

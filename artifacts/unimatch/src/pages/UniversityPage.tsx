@@ -1,17 +1,17 @@
 import { useParams, Link } from "wouter";
 import { motion } from "framer-motion";
-import { universities } from "@/data/universities";
+import { findUniversity, universities } from "@/data/universities";
 import {
   MapPin, Users, TrendingUp, Briefcase, BookOpen, Star, Globe, DollarSign, Microscope, ArrowLeft,
-  GraduationCap, Trophy, Heart, Home, Shield, Award, FileText, PieChart, Landmark,
+  GraduationCap, Trophy, Heart, Shield, Award, FileText, PieChart, Landmark, Info,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import RadarChart from "@/components/RadarChart";
 import { useFollows } from "@/lib/follows";
 import SchoolLogo from "@/components/SchoolLogo";
-import { getHeroPhotos } from "@/lib/schoolPhotos";
+import { getDomain, getHeroPhotos } from "@/lib/schoolPhotos";
 import CampusCarousel from "@/components/CampusCarousel";
-import { Ref, LinkifiedText } from "@/components/Ref";
+import { Ref } from "@/components/Ref";
 
 function FollowButton({ id }: { id: string }) {
   const { isFollowing, toggle } = useFollows();
@@ -75,7 +75,7 @@ function Bar({ label, value, max = 100, color, format }: { label: string; value:
 
 export default function UniversityPage() {
   const { id } = useParams<{ id: string }>();
-  const uni = universities.find(u => u.id === id);
+  const uni = findUniversity(id);
 
   if (!uni) {
     return (
@@ -106,6 +106,7 @@ export default function UniversityPage() {
         at = uni.athletics, oc = uni.outcomes;
 
   const heroPhotos = getHeroPhotos(uni.id);
+  const domain = getDomain(uni.id);
 
   return (
     <div className="min-h-screen px-4 py-10 max-w-7xl mx-auto">
@@ -121,6 +122,16 @@ export default function UniversityPage() {
         className="rounded-3xl mb-4 h-52 md:h-64 border border-border"
       />
 
+      {/* DATA NOTICE */}
+      <div className="mb-4 flex items-start gap-3 rounded-2xl border border-border bg-muted/50 p-4 text-sm">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+        <p>
+          <strong>Sections marked “Estimated” are modeled from this school's tier.</strong> The school didn't report them.
+          Before you apply, check test scores, deadlines and aid{" "}
+          {domain ? <a href={`https://${domain}`} target="_blank" rel="noreferrer" className="font-bold underline">on {domain}</a> : "on the school's own site"}.
+        </p>
+      </div>
+
       {/* HERO */}
       <div className="relative rounded-3xl border border-border bg-card overflow-hidden mb-6 p-8">
         <div className="absolute inset-0 opacity-10" style={{ background: `radial-gradient(circle at top left, ${uni.color}, transparent 60%)` }} />
@@ -128,18 +139,17 @@ export default function UniversityPage() {
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
             <div>
               <div className="flex items-center gap-3 mb-3">
-                <SchoolLogo id={uni.id} name={uni.name} color={uni.color} size={36} rounded="md" />
+                <SchoolLogo id={uni.id} name={uni.name} color={uni.color} size={64} rounded="xl" className="shadow-md" />
                 <div className="flex flex-wrap gap-2">
                   <Badge variant="outline" className="border-border text-xs">{uni.type}</Badge>
                   <Badge variant="outline" className="border-border text-xs">{uni.country}</Badge>
-                  <Badge variant="outline" className="border-border text-xs">Founded {c.founded}</Badge>
-                  <Badge variant="outline" className="border-border text-xs">{c.setting}</Badge>
+                  {c.founded && <Badge variant="outline" className="border-border text-xs">Founded {c.founded}</Badge>}
                   {c.religiousAffiliation && <Badge variant="outline" className="border-border text-xs">{c.religiousAffiliation}</Badge>}
                 </div>
               </div>
               <h1 className="text-4xl md:text-5xl font-black tracking-tight mb-2">{uni.name}</h1>
               <p className="text-muted-foreground flex items-center gap-2 mb-3">
-                <MapPin className="w-4 h-4" /> {uni.location} · {at.mascot} · "{c.motto}"
+                <MapPin className="w-4 h-4 shrink-0" /> {[uni.location, at.mascot, c.motto && `"${c.motto}"`].filter(Boolean).join(" · ")}
               </p>
               <p className="text-muted-foreground/80 max-w-2xl leading-relaxed">{uni.description}</p>
               <div className="flex flex-wrap gap-2 mt-4">
@@ -170,43 +180,18 @@ export default function UniversityPage() {
         </div>
       </div>
 
-      {/* QUICK FACTS STRIP */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 mb-8">
-        <Stat label="Founded" value={c.founded} />
-        <Stat label="Campus" value={`${c.acres.toLocaleString()} ac`} sub={c.setting} />
-        <Stat label="Mascot" value={at.mascot} />
-        <Stat label="Division" value={at.division} sub={at.conference} />
-        <Stat label="Stu/Fac" value={ac.studentFacultyRatio} sub="ratio" />
-        <Stat label="Avg Class" value={ac.avgClassSize} sub="students" />
-        <Stat label="6yr Grad" value={`${ac.sixYearGradRate}%`} />
-        <Stat label="Retention" value={`${ac.retentionRate}%`} />
-      </div>
-
       {/* ADMISSIONS PROFILE */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        <Section icon={FileText} title="Admissions Profile" eyebrow="Class Stats">
+        <Section icon={FileText} title="Admissions Profile" eyebrow="Estimated">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
             <Stat label="SAT Range" value={`${a.satRange[0]}–${a.satRange[1]}`} sub="middle 50%" />
             <Stat label="ACT Range" value={`${a.actRange[0]}–${a.actRange[1]}`} sub="middle 50%" />
             <Stat label="Avg GPA" value={a.avgGPA.toFixed(2)} sub="weighted" />
             <Stat label="Yield" value={`${a.yieldRate}%`} sub="admits enrolling" />
-            <Stat label="App Fee" value={`$${a.applicationFee}`} />
-            <Stat label="Deadline" value={a.applicationDeadline} sub="regular" />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Badge variant={a.testOptional ? "default" : "outline"} className={a.testOptional ? "bg-emerald-500/15 text-emerald-700 border-emerald-500/30" : ""}>
-              {a.testOptional ? "✓" : "✕"} Test-optional
-            </Badge>
-            <Badge variant={a.earlyAction ? "default" : "outline"} className={a.earlyAction ? "bg-[hsl(var(--accent)/0.15)] text-primary border-[hsl(var(--accent)/0.3)]" : ""}>
-              {a.earlyAction ? "✓" : "✕"} Early Action
-            </Badge>
-            <Badge variant={a.earlyDecision ? "default" : "outline"} className={a.earlyDecision ? "bg-primary/10 text-primary border-primary/20" : ""}>
-              {a.earlyDecision ? "✓" : "✕"} Early Decision
-            </Badge>
           </div>
         </Section>
 
-        <Section icon={DollarSign} title="Financial Aid" eyebrow="Cost & Support">
+        <Section icon={DollarSign} title="Financial Aid" eyebrow="Estimated">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
             <Stat label="Net Price" value={`$${(f.netPriceAvg/1000).toFixed(1)}k`} sub="avg after aid" />
             <Stat label="Sticker" value={`$${(uni.tuition/1000).toFixed(0)}k`} sub="tuition only" />
@@ -215,29 +200,19 @@ export default function UniversityPage() {
             <Stat label="Pell" value={`${f.pellGrantPct}%`} sub="receive Pell" />
             <Stat label="Avg Debt" value={`$${(f.avgDebtAtGrad/1000).toFixed(1)}k`} sub="at graduation" />
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Badge variant={f.meetsFullNeed ? "default" : "outline"} className={f.meetsFullNeed ? "bg-emerald-500/15 text-emerald-700 border-emerald-500/30" : ""}>
-              {f.meetsFullNeed ? "✓" : "✕"} Meets full demonstrated need
-            </Badge>
-            <Badge variant={f.workStudyAvailable ? "default" : "outline"} className={f.workStudyAvailable ? "bg-blue-500/15 text-blue-700 border-blue-500/30" : ""}>
-              {f.workStudyAvailable ? "✓" : "✕"} Federal work-study
-            </Badge>
-          </div>
         </Section>
       </div>
 
       {/* PROGRAMS */}
       <div className="mb-6">
-        <Section icon={GraduationCap} title="Notable Programs" eyebrow={`${uni.programs.length} highlighted`}>
+        <Section icon={GraduationCap} title="Programs" eyebrow="Popular majors">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {uni.programs.map(p => (
               <div key={p.name} className="p-4 rounded-xl bg-muted/30 border border-border/60 hover:border-border transition-colors">
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center justify-between">
                   <div className="font-bold text-sm">{p.name}</div>
                   <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: uni.color }} />
                 </div>
-                <div className="text-[10px] uppercase tracking-wider text-primary/70 font-bold mb-2">{p.level}</div>
-                <p className="text-xs text-muted-foreground leading-relaxed">{p.highlight}</p>
               </div>
             ))}
           </div>
@@ -247,7 +222,7 @@ export default function UniversityPage() {
       {/* ACADEMIC LIFE */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         <div className="lg:col-span-2">
-          <Section icon={BookOpen} title="Academic Life" eyebrow="Inside the Classroom">
+          <Section icon={BookOpen} title="Academic Life" eyebrow="Estimated">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
               <Stat label="Stu/Fac Ratio" value={ac.studentFacultyRatio} />
               <Stat label="Avg Class" value={ac.avgClassSize} sub="students" />
@@ -260,7 +235,7 @@ export default function UniversityPage() {
           </Section>
         </div>
 
-        <Section icon={Microscope} title="Research" eyebrow="R&D">
+        <Section icon={Microscope} title="Research" eyebrow="Estimated">
           <div className="space-y-3">
             <div>
               <div className="flex justify-between text-xs mb-1">
@@ -288,7 +263,7 @@ export default function UniversityPage() {
 
       {/* CAREER OUTCOMES */}
       <div className="mb-6">
-        <Section icon={TrendingUp} title="Career Outcomes" eyebrow="Where Grads Land">
+        <Section icon={TrendingUp} title="Career Outcomes" eyebrow="Estimated">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
             <Stat label="Median Salary" value={`$${(uni.careerOutcomes.medianSalary/1000).toFixed(0)}k`} sub="early career" />
             <Stat label="At 10 Years" value={`$${(oc.salaryAt10Year/1000).toFixed(0)}k`} sub="mid-career" />
@@ -298,7 +273,7 @@ export default function UniversityPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2">Top Employers</div>
+              <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2">Typical employers</div>
               <div className="flex flex-wrap gap-1.5">
                 {uni.careerOutcomes.topCompanies.map(co => (
                   <Badge key={co} variant="outline" className="border-border text-xs"><Ref name={co} /></Badge>
@@ -306,7 +281,7 @@ export default function UniversityPage() {
               </div>
             </div>
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2">Top Job Markets</div>
+              <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2">Typical job markets</div>
               <div className="flex flex-wrap gap-1.5">
                 {oc.topJobLocations.map(l => (
                   <Badge key={l} variant="outline" className="border-border text-xs">{l}</Badge>
@@ -314,7 +289,7 @@ export default function UniversityPage() {
               </div>
             </div>
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2">Top Grad Destinations</div>
+              <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2">Typical grad schools</div>
               <div className="flex flex-wrap gap-1.5">
                 {oc.topGradSchools.map(g => (
                   <Badge key={g} variant="outline" className="border-border text-xs">{g}</Badge>
@@ -322,13 +297,12 @@ export default function UniversityPage() {
               </div>
             </div>
           </div>
-          <p className="text-xs text-muted-foreground mt-4 italic"><LinkifiedText text={oc.notableEmployersByMajor} /></p>
         </Section>
       </div>
 
       {/* DEMOGRAPHICS + STUDENT LIFE + ATHLETICS */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        <Section icon={PieChart} title="Demographics" eyebrow="Class Mix">
+        <Section icon={PieChart} title="Demographics" eyebrow="Estimated">
           <Bar label="International" value={dem.internationalPct} color={uni.color} format={v => `${v}%`} />
           <Bar label="Out of State" value={dem.outOfStatePct} color={uni.color} format={v => `${v}%`} />
           <Bar label="First Generation" value={dem.firstGenPct} color={uni.color} format={v => `${v}%`} />
@@ -336,62 +310,44 @@ export default function UniversityPage() {
           <Bar label="Ethnic Diversity Index" value={dem.ethnicDiversityPct} color={uni.color} />
         </Section>
 
-        <Section icon={Heart} title="Student Life" eyebrow="On Campus">
+        <Section icon={Heart} title="Student Life" eyebrow="Estimated">
           <div className="grid grid-cols-2 gap-3 mb-4">
             <Stat label="Greek Life" value={`${sl.greekLifePct}%`} sub="participate" />
             <Stat label="Varsity Teams" value={sl.varsityTeams} />
             <Stat label="Student Clubs" value={sl.clubsCount.toLocaleString()} />
             <Stat label="Frosh on Campus" value={`${sl.freshmenOnCampusPct}%`} />
           </div>
-          <div className="flex flex-wrap gap-2 mb-3">
-            <Badge variant={sl.housingGuaranteed ? "default" : "outline"} className={sl.housingGuaranteed ? "bg-[hsl(var(--accent)/0.15)] text-primary border-[hsl(var(--accent)/0.3)]" : ""}>
-              <Home className="w-3 h-3 mr-1" /> {sl.housingGuaranteed ? "Housing guaranteed" : "Housing not guaranteed"}
-            </Badge>
-          </div>
-          <Bar label="Campus Safety" value={sl.safetyScore} color={uni.color} />
         </Section>
 
-        <Section icon={Trophy} title="Athletics" eyebrow={at.division}>
-          <div className="grid grid-cols-2 gap-3 mb-4">
-            <Stat
-              label="Conference"
-              value={
-                <span>
-                  {at.conference.split(/\s*\/\s*/).map((c, i, arr) => (
-                    <span key={`${c}-${i}`}>
-                      <Ref name={c} />
-                      {i < arr.length - 1 && <span className="text-muted-foreground"> / </span>}
-                    </span>
-                  ))}
-                </span>
-              }
-            />
-            <Stat label="Mascot" value={at.mascot} />
-            <Stat label="Varsity Teams" value={sl.varsityTeams} />
-            <Stat label="Nat'l Titles" value={at.nationalTitles} />
-          </div>
-          <p className="text-xs text-muted-foreground italic">{at.rivalNote}</p>
-        </Section>
+        {(at.conference || at.mascot) && (
+          <Section icon={Trophy} title="Athletics">
+            <div className="grid grid-cols-2 gap-3">
+              {at.conference && <Stat label="Conference" value={<Ref name={at.conference} />} />}
+              {at.mascot && <Stat label="Mascot" value={at.mascot} />}
+            </div>
+          </Section>
+        )}
       </div>
 
       {/* CAMPUS & LIFESTYLE */}
       <div className="mb-6">
-        <Section icon={Globe} title="Campus & Lifestyle" eyebrow={`${c.acres.toLocaleString()} acres · ${c.setting}`}>
+        <Section icon={Globe} title="Campus & Lifestyle" eyebrow="Estimated">
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
             <Stat label="Setting" value={c.setting} />
-            <Stat label="Founded" value={c.founded} />
             <Stat label="Campus Size" value={`${c.acres.toLocaleString()} ac`} />
             <Stat label="Weather" value={uni.lifestyle.weather} />
             <Stat label="City Type" value={uni.lifestyle.city} />
             <Stat label="Housing Cost" value={uni.lifestyle.housingCost} />
           </div>
-          <div className="mt-4 p-4 rounded-xl bg-muted/30 border border-border/60 flex items-center gap-3">
-            <Landmark className="w-5 h-5 text-muted-foreground flex-shrink-0" />
-            <div>
-              <div className="text-xs text-muted-foreground">Motto</div>
-              <div className="font-medium text-sm italic">"{c.motto}"</div>
+          {c.motto && (
+            <div className="mt-4 p-4 rounded-xl bg-muted/30 border border-border/60 flex items-center gap-3">
+              <Landmark className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+              <div>
+                <div className="text-xs text-muted-foreground">Motto</div>
+                <div className="font-medium text-sm italic">"{c.motto}"</div>
+              </div>
             </div>
-          </div>
+          )}
         </Section>
       </div>
 
@@ -433,7 +389,7 @@ export default function UniversityPage() {
         </div>
 
         <div className="space-y-6">
-          <Section icon={PieChart} title="Score Breakdown">
+          <Section icon={PieChart} title="Score Breakdown" eyebrow="Estimated">
             <div className="h-[260px]">
               <RadarChart data={radarData} keys={[uni.shortName]} colors={[uni.color]} />
             </div>
@@ -451,7 +407,7 @@ export default function UniversityPage() {
             </div>
           </Section>
 
-          <Section icon={Briefcase} title="Internship Industries">
+          <Section icon={Briefcase} title="Internship Industries" eyebrow="Estimated">
             <div className="text-3xl font-black mb-3" style={{ color: uni.color }}>{uni.internships.score}/100</div>
             <div className="flex flex-wrap gap-2">
               {uni.internships.topIndustries.map(ind => (

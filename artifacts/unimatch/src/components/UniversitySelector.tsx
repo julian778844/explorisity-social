@@ -15,7 +15,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { universities } from "@/data/universities";
+import { findUniversity, universities } from "@/data/universities";
+import SchoolLogo from "@/components/SchoolLogo";
 
 interface UniversitySelectorProps {
   value: string;
@@ -23,10 +24,22 @@ interface UniversitySelectorProps {
   placeholder?: string;
 }
 
+// Exact and leading matches first, so "Penn State" finds the main campus before its branches.
+function rankMatch(value: string, search: string): number {
+  const q = search.trim().toLowerCase();
+  if (!q) return 1;
+  const text = value.toLowerCase();
+  const [name, short, id] = text.split("|");
+  if (short === q || name === q || id === q) return 1;
+  if (name.startsWith(q) || short.startsWith(q)) return 0.8;
+  if (text.includes(q)) return 0.6;
+  return q.split(/\s+/).every((word) => text.includes(word)) ? 0.4 : 0;
+}
+
 export default function UniversitySelector({ value, onChange, placeholder = "Select university..." }: UniversitySelectorProps) {
   const [open, setOpen] = useState(false);
 
-  const selectedUni = universities.find((u) => u.id === value);
+  const selectedUni = findUniversity(value);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -35,24 +48,21 @@ export default function UniversitySelector({ value, onChange, placeholder = "Sel
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-full justify-between bg-card border-border hover:bg-muted hover:text-foreground"
+          className="h-12 w-full min-w-0 justify-between rounded-xl px-3 sm:px-4 bg-card border-border hover:bg-muted hover:text-foreground"
         >
           {selectedUni ? (
-            <div className="flex items-center gap-2">
-              <div 
-                className="w-3 h-3 rounded-full" 
-                style={{ backgroundColor: selectedUni.color }}
-              />
-              {selectedUni.shortName}
+            <div className="flex min-w-0 items-center gap-2">
+              <SchoolLogo id={selectedUni.id} name={selectedUni.name} color={selectedUni.color} size={28} rounded="md" />
+              <span className="truncate font-semibold">{selectedUni.shortName}</span>
             </div>
           ) : (
             <span className="text-muted-foreground">{placeholder}</span>
           )}
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          <ChevronsUpDown className="ml-1 hidden h-4 w-4 shrink-0 opacity-50 sm:block" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[300px] p-0 bg-card/95 backdrop-blur-xl border-border">
-        <Command className="bg-transparent">
+        <Command className="bg-transparent" filter={rankMatch}>
           <CommandInput placeholder="Search university..." className="border-none focus:ring-0" />
           <CommandList>
             <CommandEmpty>No university found.</CommandEmpty>
@@ -60,7 +70,7 @@ export default function UniversitySelector({ value, onChange, placeholder = "Sel
               {universities.map((uni) => (
                 <CommandItem
                   key={uni.id}
-                  value={uni.name}
+                  value={`${uni.name}|${uni.shortName}|${uni.id}|${uni.location}`}
                   onSelect={() => {
                     onChange(uni.id);
                     setOpen(false);
@@ -75,7 +85,7 @@ export default function UniversitySelector({ value, onChange, placeholder = "Sel
                   <Check
                     className={cn(
                       "ml-auto h-4 w-4 text-primary",
-                      value === uni.id ? "opacity-100" : "opacity-0"
+                      selectedUni?.id === uni.id ? "opacity-100" : "opacity-0"
                     )}
                   />
                 </CommandItem>

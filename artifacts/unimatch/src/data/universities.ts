@@ -67,12 +67,13 @@ export interface University {
     ethnicDiversityPct: number;
   };
   campus: {
-    founded: number;
+    /** null when we have no real value for this school */
+    founded: number | null;
     acres: number;
     setting: string;
     religiousAffiliation: string | null;
-    motto: string;
-    nickname: string;
+    motto: string | null;
+    nickname: string | null;
   };
   studentLife: {
     greekLifePct: number;
@@ -84,10 +85,8 @@ export interface University {
   };
   athletics: {
     division: string;
-    conference: string;
-    mascot: string;
-    nationalTitles: number;
-    rivalNote: string;
+    conference: string | null;
+    mascot: string | null;
   };
   outcomes: {
     gradSchoolPct: number;
@@ -205,20 +204,22 @@ function build(d: Raw): University {
     5: ["Open Access","Diverse","Practical","Flexible"]
   };
 
+  // Watch-outs come from the school's own numbers, so they can't contradict them.
+  const watchOuts: string[] = [];
+  if (d.accept < 15) watchOuts.push("Extremely selective admissions");
+  else if (d.accept < 35) watchOuts.push("Selective admissions");
+  if (d.tuition >= 50000) watchOuts.push("High sticker price");
+  else if (d.tuition >= 35000) watchOuts.push(d.pub ? "Pricey for out-of-state students" : "Above-average tuition");
+  if (d.enroll >= 40000) watchOuts.push("Very large campus");
+  else if (d.enroll < 2500) watchOuts.push("Small student body");
+  if (watchOuts.length === 0) watchOuts.push("Check how strong your specific program is");
+
   const strengthMap: Record<number, string[]> = {
     1: ["Academic Excellence","Research Opportunities","Elite Network"],
     2: ["Strong Programs","Career Services","Alumni Network"],
     3: ["Affordable Education","Practical Skills","Regional Reputation"],
     4: ["Accessibility","Local Connections","Flexible Programs"],
     5: ["Open Enrollment","Low Cost","Community Focus"]
-  };
-
-  const weaknessMap: Record<number, string[]> = {
-    1: ["Intense Competition","High Costs","Pressure Culture"],
-    2: ["Selective Admissions","Grade Pressure","Cost"],
-    3: ["Limited National Brand","Resource Constraints"],
-    4: ["Limited Research","Weaker National Recognition"],
-    5: ["Limited Resources","Less Career Support"]
   };
 
   const w = weather(d.loc);
@@ -346,7 +347,7 @@ function build(d: Raw): University {
   const demographics = { internationalPct, outOfStatePct, firstGenPct, femalePct, ethnicDiversityPct };
 
   // CAMPUS
-  const founded = d.founded || (1740 + ((n >> 5) % 240));
+  const founded = d.founded ?? null;
   const acres = enroll < 3000
     ? 100 + ((n >> 6) % 400)
     : enroll < 12000
@@ -355,10 +356,9 @@ function build(d: Raw): University {
   const setting = enroll > 25000 || /(NY|Boston|Chicago|San Francisco|Los Angeles|DC|London|Paris|Tokyo|Singapore|Hong Kong)/.test(d.loc)
     ? "Urban"
     : enroll > 8000 ? "Suburban" : enroll > 3000 ? "College Town" : "Rural";
-  const mottos = ["Veritas", "Lux et Veritas", "Ad astra per aspera", "Knowledge serves", "Truth and service", "Light and truth", "Excellence and integrity", "Sapere aude"];
-  const motto = d.motto || mottos[n % mottos.length];
-  const mascots = ["Eagles", "Lions", "Tigers", "Bears", "Hawks", "Wolves", "Bulldogs", "Panthers", "Falcons", "Knights", "Spartans", "Pioneers", "Wildcats", "Mustangs", "Rams"];
-  const mascot = d.mascot || mascots[n % mascots.length];
+  // Founding year, motto, mascot and conference are only shown when we have the real one.
+  const motto = d.motto ?? null;
+  const mascot = d.mascot && d.mascot !== "—" ? d.mascot : null;
   const campus = {
     founded,
     acres,
@@ -383,23 +383,11 @@ function build(d: Raw): University {
   };
 
   // ATHLETICS
-  const conferences: Record<string, string> = {
-    "MA": "Patriot League / Ivy", "NY": "Ivy / ACC", "PA": "ACC / Big Ten / PSAC", "NJ": "Ivy / Big East",
-    "CA": "Pac-12 / Big West", "TX": "Big 12 / SEC", "FL": "ACC / SEC", "GA": "SEC / ACC",
-    "IL": "Big Ten / MVC", "MI": "Big Ten / MAC", "OH": "Big Ten / MAC", "IN": "Big Ten",
-    "NC": "ACC", "VA": "ACC", "TN": "SEC", "AL": "SEC",
-    "WI": "Big Ten", "MN": "Big Ten", "WA": "Pac-12", "OR": "Pac-12",
-    "CO": "Pac-12 / Mountain West", "AZ": "Pac-12", "MD": "Big Ten / ACC", "DC": "Big East",
-  };
-  const stateMatch = d.loc.match(/,\s*([A-Z]{2})/);
-  const state = stateMatch ? stateMatch[1] : "";
   const division = !isUSA ? "International" : enroll > 12000 ? "NCAA D1" : enroll > 4000 ? "NCAA D1 / D2" : "NCAA D3";
   const athletics = {
     division,
-    conference: d.conference || conferences[state] || (isUSA ? "NCAA Independent" : "International"),
+    conference: d.conference ?? null,
     mascot,
-    nationalTitles: t === 1 && d.pub ? ((n >> 9) % 12) : t === 1 ? ((n >> 9) % 4) : ((n >> 9) % 3),
-    rivalNote: t <= 2 ? "Storied athletic rivalries draw national coverage" : t === 3 ? "Strong regional athletic tradition" : "Active intramural and club sports scene",
   };
 
   // OUTCOMES
@@ -471,8 +459,10 @@ function build(d: Raw): University {
     topMajors: d.majors,
     campusCulture: d.culture || cultureMap[t],
     careerOutcomes: { medianSalary: salary, employmentRate, topCompanies: topCos[t] },
-    strengths: d.strengths || strengthMap[t],
-    weaknesses: d.weaknesses || weaknessMap[t],
+    strengths: d.strengths || strengthMap[t].filter(s =>
+      (s !== "Affordable Education" && s !== "Low Cost" || d.tuition < 30000) &&
+      (s !== "Open Enrollment" || d.accept >= 90)),
+    weaknesses: d.weaknesses || watchOuts,
     famousAlumni: d.alumni || [],
     lifestyle: { weather: w, city: cityType, housingCost, campusSize },
     research: { prestige: researchPrestige, annualSpend },
@@ -517,27 +507,27 @@ const raw: Raw[] = [
   { id:"princeton", name:"Princeton University", short:"Princeton", loc:"Princeton, NJ", rank:1, accept:3.9, tuition:57410, enroll:8478, tier:1, majors:["Mathematics","Economics","Public Affairs","CS"], color:"#E87722", alumni:["Jeff Bezos","Michelle Obama","Sonia Sotomayor"], summary:"Princeton's focus on undergrads makes it genuinely different from peer Ivies. Smaller, quieter, very math-heavy — ideal for quant-oriented students.", founded:1746, mascot:"Tigers", motto:"Dei Sub Numine Viget", conference:"Ivy League" },
   { id:"yale", name:"Yale University", short:"Yale", loc:"New Haven, CT", rank:5, accept:4.5, tuition:59950, enroll:14567, tier:1, majors:["Economics","Political Science","History","CS"], color:"#0F4D92", alumni:["Meryl Streep","Bill Clinton","Jodie Foster"], summary:"Yale strikes a rare balance between Ivy prestige and collaborative, arts-forward culture. The residential college system is a defining advantage.", founded:1701, mascot:"Handsome Dan", motto:"Lux et Veritas", conference:"Ivy League" },
   { id:"mit", name:"Massachusetts Institute of Technology", short:"MIT", loc:"Cambridge, MA", rank:2, accept:4.0, tuition:57590, enroll:11934, tier:1, majors:["CS","Mechanical Engineering","Mathematics","Physics"], color:"#A31F34", alumni:["Buzz Aldrin","Kofi Annan","Richard Feynman"], summary:"MIT is the go-to for students obsessed with STEM. The workload is punishing, but career trajectory and bleeding-edge research access are unmatched.", founded:1861, mascot:"Tim the Beaver", motto:"Mens et Manus", conference:"NEWMAC (D-III)" },
-  { id:"stanford", name:"Stanford University", short:"Stanford", loc:"Stanford, CA", rank:3, accept:3.9, tuition:57693, enroll:17326, tier:1, majors:["CS","Human Biology","Engineering","Economics"], color:"#8C1515", alumni:["Elon Musk","Larry Page","Sergey Brin","Reese Witherspoon"], summary:"The destination for aspiring founders. Stanford's Silicon Valley access is incomparable for those who thrive on building.", founded:1885, mascot:"Stanford Tree", motto:"Die Luft der Freiheit weht", conference:"ACC" },
+  { id:"stanford", name:"Stanford University", short:"Stanford", loc:"Stanford, CA", rank:3, accept:3.9, tuition:57693, enroll:17326, tier:1, majors:["CS","Human Biology","Engineering","Economics"], color:"#8C1515", alumni:["Larry Page","Sergey Brin","Reese Witherspoon (attended)"], summary:"The destination for aspiring founders. Stanford's Silicon Valley access is incomparable for those who thrive on building.", founded:1885, mascot:"Stanford Tree", motto:"Die Luft der Freiheit weht", conference:"ACC" },
   { id:"columbia", name:"Columbia University", short:"Columbia", loc:"New York City, NY", rank:12, accept:3.9, tuition:63530, enroll:31457, tier:1, majors:["Economics","CS","Political Science","Finance"], color:"#B9D9EB", alumni:["Barack Obama (transfer)","Warren Buffett","Alexander Hamilton"], summary:"Columbia's real campus is NYC. If you want Wall Street, media, or tech handed to you on a platter, there's no better undergrad location on Earth.", founded:1754, mascot:"Roar-ee the Lion", motto:"In lumine Tuo videbimus lumen", conference:"Ivy League" },
-  { id:"upenn", name:"University of Pennsylvania", short:"Penn", loc:"Philadelphia, PA", rank:7, accept:5.9, tuition:63452, enroll:22808, tier:1, majors:["Finance (Wharton)","Economics","CS","Nursing"], color:"#011F5B", alumni:["Elon Musk","Donald Trump","Warren Buffett (Wharton)"], summary:"Wharton is the most powerful undergraduate business brand on Earth. Penn has the pipeline and culture to get you into finance faster than almost anywhere.", founded:1740, mascot:"Quaker", motto:"Leges sine moribus vanae", conference:"Ivy League" },
-  { id:"dartmouth", name:"Dartmouth College", short:"Dartmouth", loc:"Hanover, NH", rank:12, accept:6.2, tuition:62430, enroll:6692, tier:1, majors:["Economics","Government","Engineering","History"], color:"#00693E", alumni:["Mindy Kaling","Shonda Rhimes","Mr. Rogers"], summary:"The most rural Ivy delivers an intensely close-knit experience. The D-Plan and fraternity culture define Dartmouth — it's not for everyone, but those who love it really love it.", founded:1769, mascot:"Big Green", motto:"Vox clamantis in deserto", conference:"Ivy League" },
+  { id:"upenn", name:"University of Pennsylvania", short:"Penn", loc:"Philadelphia, PA", rank:7, accept:5.9, tuition:63452, enroll:22808, tier:1, majors:["Finance (Wharton)","Economics","CS","Nursing"], color:"#011F5B", alumni:["Elon Musk","Donald Trump","Warren Buffett (attended)"], summary:"Wharton is the most powerful undergraduate business brand on Earth. Penn has the pipeline and culture to get you into finance faster than almost anywhere.", founded:1740, mascot:"Quaker", motto:"Leges sine moribus vanae", conference:"Ivy League" },
+  { id:"dartmouth", name:"Dartmouth College", short:"Dartmouth", loc:"Hanover, NH", rank:12, accept:6.2, tuition:62430, enroll:6692, tier:1, majors:["Economics","Government","Engineering","History"], color:"#00693E", alumni:["Mindy Kaling","Shonda Rhimes","Fred Rogers (attended)"], summary:"The most rural Ivy delivers an intensely close-knit experience. The D-Plan and fraternity culture define Dartmouth — it's not for everyone, but those who love it really love it.", founded:1769, mascot:"Big Green", motto:"Vox clamantis in deserto", conference:"Ivy League" },
   { id:"brown", name:"Brown University", short:"Brown", loc:"Providence, RI", rank:9, accept:5.0, tuition:62680, enroll:10696, tier:1, majors:["CS","Neuroscience","Economics","International Relations"], color:"#4E3629", alumni:["Emma Watson","John F. Kennedy Jr.","Ted Turner"], summary:"Brown's Open Curriculum is the most genuinely flexible in the Ivy League. Students design their own education — liberating for some, paralyzing for others.", founded:1764, mascot:"Bruno the Bear", motto:"In Deo Speramus", conference:"Ivy League" },
-  { id:"cornell", name:"Cornell University", short:"Cornell", loc:"Ithaca, NY", rank:17, accept:7.3, tuition:61015, enroll:24751, tier:1, majors:["Engineering","Hotel Administration","CS","Biology"], color:"#B31B1B", alumni:["Bill Nye","Ruth Bader Ginsburg (briefly)","Toni Morrison"], summary:"Cornell is the most accessible Ivy but also the most diverse in academic offerings. The Hotel school and Engineering are world-class; the Ithaca winters are brutal.", founded:1865, mascot:"Touchdown the Bear", motto:"Any person, any study", conference:"Ivy League" },
-  { id:"uchicago", name:"University of Chicago", short:"UChicago", loc:"Chicago, IL", rank:12, accept:5.4, tuition:62241, enroll:17002, tier:1, majors:["Economics","Mathematics","CS","Philosophy"], color:"#800000", alumni:["Barack Obama (Law)","Milton Friedman","Carl Sagan"], summary:"UChicago is where fun goes to die — and it's a feature, not a bug. The Core Curriculum breeds some of the sharpest analytical minds in the country.", founded:1890, mascot:"Phil the Phoenix", motto:"Crescat scientia, vita excolatur", conference:"UAA (D-III)" },
+  { id:"cornell", name:"Cornell University", short:"Cornell", loc:"Ithaca, NY", rank:17, accept:7.3, tuition:61015, enroll:24751, tier:1, majors:["Engineering","Hotel Administration","CS","Biology"], color:"#B31B1B", alumni:["Bill Nye","Ruth Bader Ginsburg","Toni Morrison"], summary:"Cornell is the most accessible Ivy but also the most diverse in academic offerings. The Hotel school and Engineering are world-class; the Ithaca winters are brutal.", founded:1865, mascot:"Touchdown the Bear", motto:"Any person, any study", conference:"Ivy League" },
+  { id:"uchicago", name:"University of Chicago", short:"UChicago", loc:"Chicago, IL", rank:12, accept:5.4, tuition:62241, enroll:17002, tier:1, majors:["Economics","Mathematics","CS","Philosophy"], color:"#800000", alumni:["Milton Friedman","Carl Sagan","Bernie Sanders"], summary:"UChicago is where fun goes to die — and it's a feature, not a bug. The Core Curriculum breeds some of the sharpest analytical minds in the country.", founded:1890, mascot:"Phil the Phoenix", motto:"Crescat scientia, vita excolatur", conference:"UAA (D-III)" },
   { id:"duke", name:"Duke University", short:"Duke", loc:"Durham, NC", rank:9, accept:5.8, tuition:60489, enroll:16172, tier:1, majors:["Public Policy","Biology","CS","Economics"], color:"#003087", alumni:["Tim Cook","Melinda Gates","Grant Hill"], summary:"Duke is elite without being suffocating. The rare school where you can be serious about academics and still have a social life. The Fuqua pipeline is real.", founded:1838, mascot:"Blue Devil", motto:"Eruditio et Religio", conference:"ACC", religious:"Methodist heritage" },
   { id:"northwestern", name:"Northwestern University", short:"Northwestern", loc:"Evanston, IL", rank:9, accept:6.8, tuition:62391, enroll:22186, tier:1, majors:["Journalism","Economics","CS","Psychology"], color:"#4E2A84", alumni:["Rahm Emanuel","Stephen Colbert","Julia Louis-Dreyfus"], summary:"Northwestern's quarter system produces people who move fast. Medill and Kellogg pipelines are elite. The lakeside campus in winter is a character-building experience.", founded:1851, mascot:"Willie the Wildcat", motto:"Quaecumque sunt vera", conference:"Big Ten", religious:"Methodist heritage" },
   { id:"vanderbilt", name:"Vanderbilt University", short:"Vandy", loc:"Nashville, TN", rank:13, accept:6.7, tuition:60348, enroll:13537, tier:1, majors:["Medicine","Economics","Engineering","Education"], color:"#866D4B", alumni:["Amy Grant","Lamar Alexander","Al Gore"], summary:"Vanderbilt is the perfect combination of elite academics, Southern social culture, and Nashville's thriving music and healthcare scene.", founded:1873, mascot:"Mr. Commodore", motto:"Crescere aude", conference:"SEC" },
   { id:"rice", name:"Rice University", short:"Rice", loc:"Houston, TX", rank:16, accept:8.7, tuition:54960, enroll:4367, tier:1, majors:["Engineering","CS","Economics","Music"], color:"#003C71", alumni:["Larry McMurtry","Robert Curl"], summary:"Rice is MIT-level STEM in a tiny, tight-knit community. The residential college system, no grad student TA culture, and Houston's energy sector make it uniquely compelling.", founded:1912, mascot:"Sammy the Owl", motto:"Letters, Science, Art", conference:"American Athletic" },
   { id:"notre-dame", name:"University of Notre Dame", short:"Notre Dame", loc:"South Bend, IN", rank:18, accept:12.5, tuition:59301, enroll:8893, tier:1, majors:["Finance","Engineering","Political Science","Pre-Med"], color:"#0C2340", alumni:["Condoleezza Rice","Phil Donahue","Nicholas Sparks"], summary:"Notre Dame's combination of elite academics, strong Catholic identity, football fanaticism, and powerful alumni network creates an unusually cohesive culture.", founded:1842, mascot:"Leprechaun", motto:"Vita, Dulcedo, Spes", conference:"ACC", religious:"Catholic" },
-  { id:"cmu", name:"Carnegie Mellon University", short:"CMU", loc:"Pittsburgh, PA", rank:22, accept:11.0, tuition:59864, enroll:15818, tier:1, majors:["CS","Electrical Engineering","Drama","Business"], color:"#C1121C", alumni:["Andy Warhol","Randy Pausch","Vinton Cerf"], summary:"CMU is the single best school in the world for CS placement. The social scene is rough, but graduates go directly to the most competitive technical roles anywhere.", founded:1900, mascot:"Scotty the Scottie", motto:"My heart is in the work", conference:"UAA (D-III)" },
+  { id:"cmu", name:"Carnegie Mellon University", short:"CMU", loc:"Pittsburgh, PA", rank:22, accept:11.0, tuition:59864, enroll:15818, tier:1, majors:["CS","Electrical Engineering","Drama","Business"], color:"#C1121C", alumni:["Andy Warhol","Randy Pausch","Ted Danson"], summary:"CMU is the single best school in the world for CS placement. The social scene is rough, but graduates go directly to the most competitive technical roles anywhere.", founded:1900, mascot:"Scotty the Scottie", motto:"My heart is in the work", conference:"UAA (D-III)" },
   { id:"johns-hopkins", name:"Johns Hopkins University", short:"JHU", loc:"Baltimore, MD", rank:9, accept:7.0, tuition:59085, enroll:26045, tier:1, majors:["Neuroscience","International Studies","Biomedical Engineering","CS"], color:"#68ACE5", alumni:["Michael Bloomberg","Woodrow Wilson","Wes Craven"], summary:"If medicine or public health is the plan, JHU has no real competitor. It's the most research-intensive university per student in the country.", founded:1876, mascot:"Blue Jay", motto:"Veritas vos liberabit", conference:"Centennial (D-III)" },
   { id:"georgetown", name:"Georgetown University", short:"Georgetown", loc:"Washington, DC", rank:22, accept:12.0, tuition:61872, enroll:19306, tier:1, majors:["International Relations","Political Science","Finance","Pre-Law"], color:"#063462", alumni:["Bill Clinton","Bradley Cooper","Antonin Scalia"], summary:"Georgetown's location in DC and its Jesuit global mission make it the top school for students who want to work in government, law, or international affairs.", founded:1789, mascot:"Jack the Bulldog", motto:"Utraque Unum", conference:"Big East", religious:"Catholic (Jesuit)" },
-  { id:"washu", name:"Washington University in St. Louis", short:"WashU", loc:"St. Louis, MO", rank:22, accept:12.4, tuition:60590, enroll:16257, tier:1, majors:["Business (Olin)","Pre-Med","Engineering","Psychology"], color:"#A51417", alumni:["Sheryl Crow","Tennessee Williams","William S. Burroughs"], summary:"WashU is consistently underrated. Olin Business and the pre-med pipeline are genuine elite programs. The small-city location keeps costs manageable relative to its peer group.", founded:1853, mascot:"Bear", motto:"Per Veritatem Vis", conference:"UAA (D-III)" },
+  { id:"washu", name:"Washington University in St. Louis", short:"WashU", loc:"St. Louis, MO", rank:22, accept:12.4, tuition:60590, enroll:16257, tier:1, majors:["Business (Olin)","Pre-Med","Engineering","Psychology"], color:"#A51417", alumni:["Harold Ramis","Tennessee Williams (attended)"], summary:"WashU is consistently underrated. Olin Business and the pre-med pipeline are genuine elite programs. The small-city location keeps costs manageable relative to its peer group.", founded:1853, mascot:"Bear", motto:"Per Veritatem Vis", conference:"UAA (D-III)" },
   { id:"tufts", name:"Tufts University", short:"Tufts", loc:"Medford, MA", rank:28, accept:10.7, tuition:65222, enroll:11643, tier:1, majors:["International Relations","Engineering","Biology","CS"], color:"#3E8EDE", alumni:["Tracy Chapman","Hank Azaria","Pierre Omidyar"], summary:"Tufts punches above its weight in international affairs, medicine, and engineering. The Medford location gives real Boston access without Harvard or MIT's shadow." },
-  { id:"emory", name:"Emory University", short:"Emory", loc:"Atlanta, GA", rank:22, accept:11.4, tuition:56314, enroll:15563, tier:1, majors:["Pre-Med","Business","Public Health","CS"], color:"#012169", alumni:["Newt Gingrich","Salman Rushdie (briefly)","CDC Directors"], summary:"Emory is the top pre-med and public health destination in the South, with direct access to the CDC and Atlanta's thriving healthcare and business corridors.", founded:1836, mascot:"Swoop the Eagle", motto:"Cor prudentis possidebit scientiam", conference:"UAA (D-III)", religious:"Methodist heritage" },
-  { id:"boston-college", name:"Boston College", short:"BC", loc:"Chestnut Hill, MA", rank:35, accept:15.0, tuition:61706, enroll:15075, tier:1, majors:["Finance","Accounting","Education","Political Science"], color:"#8A0000", alumni:["Amy Poehler","B.J. Novak","Jack Welch"], summary:"BC's Jesuit mission, Boston location, and Carroll School of Management make it a top feeder to Wall Street and Boston's finance sector." },
+  { id:"emory", name:"Emory University", short:"Emory", loc:"Atlanta, GA", rank:22, accept:11.4, tuition:56314, enroll:15563, tier:1, majors:["Pre-Med","Business","Public Health","CS"], color:"#012169", alumni:["Newt Gingrich","Amy Ray","Emily Saliers"], summary:"Emory is the top pre-med and public health destination in the South, with direct access to the CDC and Atlanta's thriving healthcare and business corridors.", founded:1836, mascot:"Swoop the Eagle", motto:"Cor prudentis possidebit scientiam", conference:"UAA (D-III)", religious:"Methodist heritage" },
+  { id:"boston-college", name:"Boston College", short:"BC", loc:"Chestnut Hill, MA", rank:35, accept:15.0, tuition:61706, enroll:15075, tier:1, majors:["Finance","Accounting","Education","Political Science"], color:"#8A0000", alumni:["Amy Poehler","Doug Flutie","John Kerry (Law)"], summary:"BC's Jesuit mission, Boston location, and Carroll School of Management make it a top feeder to Wall Street and Boston's finance sector." },
   { id:"caltech", name:"California Institute of Technology", short:"Caltech", loc:"Pasadena, CA", rank:6, accept:3.9, tuition:60816, enroll:2233, tier:1, majors:["Physics","CS","Electrical Engineering","Mathematics"], color:"#FF6C0C", alumni:["Gordon Moore","Linus Pauling","William Shockley"], summary:"Caltech is the smallest elite STEM university in the world — 2,200 students, 72 Nobel laureates on faculty, and the highest per-student research output anywhere.", founded:1891, mascot:"Beavers", motto:"The truth shall make you free", conference:"SCIAC (D-III)" },
-  { id:"northeastern", name:"Northeastern University", short:"Northeastern", loc:"Boston, MA", rank:49, accept:6.8, tuition:59792, enroll:23385, tier:1, majors:["CS","Business","Bioengineering","Criminal Justice"], color:"#C8102E", alumni:["Keanu Reeves (briefly)","John Kerry"], summary:"Northeastern's co-op program is the best experiential learning model in the US. Graduates average two years of full-time work experience before they collect their diploma." },
+  { id:"northeastern", name:"Northeastern University", short:"Northeastern", loc:"Boston, MA", rank:49, accept:6.8, tuition:59792, enroll:23385, tier:1, majors:["CS","Business","Bioengineering","Criminal Justice"], color:"#C8102E", alumni:["Wendy Williams","Shawn Fanning (attended)"], summary:"Northeastern's co-op program is the best experiential learning model in the US. Graduates average two years of full-time work experience before they collect their diploma." },
 
   // ═══════════════════════════════════════════
   // US ELITE PUBLIC — TIER 1
@@ -547,16 +537,16 @@ const raw: Raw[] = [
   { id:"michigan", name:"University of Michigan", short:"Michigan", loc:"Ann Arbor, MI", pub:true, rank:23, accept:17.7, tuition:52266, enroll:47907, tier:1, majors:["Business (Ross)","Engineering","CS","Political Science"], color:"#FFCB05", alumni:["Larry Page","Gerald Ford","Madonna"], summary:"Michigan delivers an Ivy-adjacent education at a fraction of the cost. Ross and engineering are legitimately elite; the football culture is in a class of its own.", founded:1817, mascot:"Wolverine", motto:"Artes, Scientia, Veritas", conference:"Big Ten" },
   { id:"virginia", name:"University of Virginia", short:"UVA", loc:"Charlottesville, VA", pub:true, rank:26, accept:18.0, tuition:53326, enroll:25298, tier:1, majors:["Commerce (McIntire)","Engineering","Political Science","Pre-Med"], color:"#232D4B", alumni:["Edgar Allan Poe (briefly)","Katie Couric","Tina Fey"], summary:"UVA is the most beautiful public university in America. McIntire Commerce is a top-10 business program. The honor code creates a culture of genuine academic integrity." },
   { id:"unc", name:"University of North Carolina at Chapel Hill", short:"UNC", loc:"Chapel Hill, NC", pub:true, rank:28, accept:19.4, tuition:36776, enroll:32006, tier:1, majors:["Business","Journalism","Pre-Med","Political Science"], color:"#4B9CD3", alumni:["Andy Griffith","James K. Polk","Mia Hamm"], summary:"UNC is the best public university in the South. Kenan-Flagler Business and journalism are nationally elite. The Research Triangle puts biotech jobs at your doorstep.", founded:1789, mascot:"Rameses the Ram", motto:"Lux Libertas", conference:"ACC" },
-  { id:"georgia-tech", name:"Georgia Institute of Technology", short:"Georgia Tech", loc:"Atlanta, GA", pub:true, rank:33, accept:16.3, tuition:32876, enroll:35794, tier:1, majors:["CS","Electrical Engineering","Industrial Engineering","Mechanical Engineering"], color:"#B3A369", alumni:["Jimmy Carter (briefly)","Jeff Sprecher"], summary:"Georgia Tech is MIT-tier for engineering at 60% the cost. Atlanta's booming tech scene and the Co-op program are massive career accelerators.", founded:1885, mascot:"Buzz / Ramblin' Wreck", motto:"Progress and Service", conference:"ACC" },
+  { id:"georgia-tech", name:"Georgia Institute of Technology", short:"Georgia Tech", loc:"Atlanta, GA", pub:true, rank:33, accept:16.3, tuition:32876, enroll:35794, tier:1, majors:["CS","Electrical Engineering","Industrial Engineering","Mechanical Engineering"], color:"#B3A369", alumni:["Jimmy Carter (attended)","John Young"], summary:"Georgia Tech is MIT-tier for engineering at 60% the cost. Atlanta's booming tech scene and the Co-op program are massive career accelerators.", founded:1885, mascot:"Buzz / Ramblin' Wreck", motto:"Progress and Service", conference:"ACC" },
   { id:"uiuc", name:"University of Illinois Urbana-Champaign", short:"UIUC", loc:"Champaign, IL", pub:true, rank:35, accept:44.5, tuition:33932, enroll:56916, tier:1, majors:["CS","Engineering","Business","Architecture"], color:"#E84A27", alumni:["Marc Andreessen","Jack Kilby","Hugh Hefner"], summary:"UIUC's CS program is top 3 in the world. Major tech companies recruit here aggressively — it's where Silicon Valley goes to find its next generation of engineers.", founded:1867, mascot:"Block I", motto:"Learning and Labor", conference:"Big Ten" },
-  { id:"ucsd", name:"University of California, San Diego", short:"UC San Diego", loc:"La Jolla, CA", pub:true, rank:34, accept:23.4, tuition:44878, enroll:39686, tier:1, majors:["CS","Biology","Economics","Cognitive Science"], color:"#006A96", alumni:["Brian Williams","Greg Sherwood"], summary:"UCSD has grown into a genuine research powerhouse, particularly in biomedical sciences, oceanography, and computer science. San Diego's biotech corridor is a direct pipeline." },
+  { id:"ucsd", name:"University of California, San Diego", short:"UC San Diego", loc:"La Jolla, CA", pub:true, rank:34, accept:23.4, tuition:44878, enroll:39686, tier:1, majors:["CS","Biology","Economics","Cognitive Science"], color:"#006A96", alumni:["Craig Venter","Kim Stanley Robinson"], summary:"UCSD has grown into a genuine research powerhouse, particularly in biomedical sciences, oceanography, and computer science. San Diego's biotech corridor is a direct pipeline." },
   { id:"uga", name:"University of Georgia", short:"UGA", loc:"Athens, GA", pub:true, rank:48, accept:43.0, tuition:30392, enroll:39147, tier:2, majors:["Business (Terry)","Journalism","Pre-Law","Agriculture"], color:"#BA0C2F", alumni:["REM members","Kim Basinger","Lewis Grizzard"] },
   { id:"william-mary", name:"College of William & Mary", short:"W&M", loc:"Williamsburg, VA", pub:true, rank:33, accept:34.9, tuition:46100, enroll:9640, tier:2, majors:["Economics","Government","Psychology","Education"], color:"#115740", alumni:["Thomas Jefferson","Jon Stewart","Glenn Close"] },
-  { id:"florida", name:"University of Florida", short:"UF", loc:"Gainesville, FL", pub:true, rank:28, accept:31.2, tuition:28658, enroll:59828, tier:1, majors:["Business","Engineering","Pre-Med","Agriculture"], color:"#0021A5", alumni:["Bob Kraft","Faye Dunaway","Emmitt Smith"], summary:"UF is the best public university in the South for sheer value — top programs in business, engineering, and medicine with in-state costs under $30k." },
+  { id:"florida", name:"University of Florida", short:"UF", loc:"Gainesville, FL", pub:true, rank:28, accept:31.2, tuition:28658, enroll:59828, tier:1, majors:["Business","Engineering","Pre-Med","Agriculture"], color:"#0021A5", alumni:["Erin Andrews","Emmitt Smith","Faye Dunaway (attended)"], summary:"UF is the best public university in the South for sheer value — top programs in business, engineering, and medicine with in-state costs under $30k." },
   { id:"wisconsin", name:"University of Wisconsin-Madison", short:"Wisconsin", loc:"Madison, WI", pub:true, rank:36, accept:49.5, tuition:38053, enroll:48956, tier:2, majors:["Business","Engineering","Pre-Med","Political Science"], color:"#C5050C", alumni:["John Muir","Frank Lloyd Wright","Greta Van Susteren"], founded:1848, mascot:"Bucky Badger", motto:"Numen Lumen", conference:"Big Ten" },
   { id:"ut-austin", name:"University of Texas at Austin", short:"UT Austin", loc:"Austin, TX", pub:true, rank:38, accept:28.7, tuition:40032, enroll:50476, tier:2, majors:["Business (McCombs)","Engineering","CS","Communications"], color:"#BF5700", alumni:["Matthew McConaughey","Michael Dell","Farrah Fawcett"], summary:"UT Austin is the best value play in the Southwest. McCombs is top 15; the Austin tech scene recruits aggressively. Quality of life is hard to beat.", founded:1883, mascot:"Bevo the Longhorn", motto:"Disciplina praesidium civitatis", conference:"SEC" },
-  { id:"washington", name:"University of Washington", short:"UW", loc:"Seattle, WA", pub:true, rank:59, accept:48.5, tuition:39114, enroll:47958, tier:2, majors:["CS","Business","Engineering","Pre-Med"], color:"#4B2E83", alumni:["Bruce Lee (briefly)","Jimi Hendrix (briefly)"] },
-  { id:"penn-state", name:"Pennsylvania State University", short:"Penn State", loc:"University Park, PA", pub:true, rank:91, accept:55.1, tuition:36476, enroll:47307, tier:2, majors:["Business","Engineering","Education","Agriculture"], color:"#1E407C", alumni:["Joe Paterno","Penn State Creamery founders"], founded:1855, mascot:"Nittany Lion", motto:"Making Life Better", conference:"Big Ten" },
+  { id:"washington", name:"University of Washington", short:"UW", loc:"Seattle, WA", pub:true, rank:59, accept:48.5, tuition:39114, enroll:47958, tier:2, majors:["CS","Business","Engineering","Pre-Med"], color:"#4B2E83", alumni:["Bruce Lee (attended)","Kenny G"] },
+  { id:"penn-state", name:"Pennsylvania State University", short:"Penn State", loc:"University Park, PA", pub:true, rank:91, accept:55.1, tuition:36476, enroll:47307, tier:2, majors:["Business","Engineering","Education","Agriculture"], color:"#1E407C", alumni:["Guion Bluford","Franco Harris","Keegan-Michael Key"], founded:1855, mascot:"Nittany Lion", motto:"Making Life Better", conference:"Big Ten" },
 
   // ═══════════════════════════════════════════
   // US LIBERAL ARTS COLLEGES — TIER 1-2
@@ -890,7 +880,7 @@ const raw: Raw[] = [
   { id:"cambridge", name:"University of Cambridge", short:"Cambridge", loc:"Cambridge, UK", cty:"UK", rank:5, accept:13.0, tuition:44000, enroll:24450, tier:1, majors:["Natural Sciences","Mathematics","Engineering","CS"], color:"#A3C1AD", alumni:["Stephen Hawking","Isaac Newton","Charles Darwin","Alan Turing"], summary:"Cambridge vs Oxford mostly comes down to STEM vs. humanities. Cambridge produced Newton and Darwin; its supervision system is as intense as it sounds.", founded:1209, mascot:"—", motto:"Hinc lucem et pocula sacra", conference:"BUCS (UK)" },
   { id:"imperial", name:"Imperial College London", short:"Imperial", loc:"London, UK", cty:"UK", rank:8, accept:14.3, tuition:43000, enroll:19400, tier:1, majors:["Medicine","Engineering","CS","Physics"], color:"#003E74", alumni:["Brian May","H.G. Wells","Alexander Fleming"], summary:"Imperial is London's pure STEM powerhouse. No humanities, no fluff — science from day one. The London engineering and finance network is exceptional.", founded:1907, mascot:"Lion", motto:"Scientia imperii decus et tutamen", conference:"BUCS (UK)" },
   { id:"ucl", name:"University College London", short:"UCL", loc:"London, UK", cty:"UK", rank:9, accept:15.0, tuition:33000, enroll:42000, tier:1, majors:["Medicine","Law","Architecture","Engineering"], color:"#500778", founded:1826, mascot:"—", motto:"Cuncti adsint meritaeque expectent praemia palmae", conference:"BUCS (UK)" },
-  { id:"lse", name:"London School of Economics", short:"LSE", loc:"London, UK", cty:"UK", rank:45, accept:9.5, tuition:24000, enroll:11400, tier:1, majors:["Economics","International Relations","Law","Politics"], color:"#CF1F2E", alumni:["George Soros","Mick Jagger","F.A. Hayek"], summary:"LSE is the world's specialist in economics, political science, and social sciences. Its location and alumni network make it the top global gateway for international policy careers.", founded:1895, mascot:"Beaver", motto:"Rerum cognoscere causas", conference:"BUCS (UK)" },
+  { id:"lse", name:"London School of Economics", short:"LSE", loc:"London, UK", cty:"UK", rank:45, accept:9.5, tuition:24000, enroll:11400, tier:1, majors:["Economics","International Relations","Law","Politics"], color:"#CF1F2E", alumni:["George Soros","Mick Jagger (attended)"], summary:"LSE is the world's specialist in economics, political science, and social sciences. Its location and alumni network make it the top global gateway for international policy careers.", founded:1895, mascot:"Beaver", motto:"Rerum cognoscere causas", conference:"BUCS (UK)" },
   { id:"edinburgh", name:"University of Edinburgh", short:"Edinburgh", loc:"Edinburgh, UK", cty:"UK", rank:22, accept:36.0, tuition:26000, enroll:36000, tier:1, majors:["Medicine","Law","Business","Arts"], color:"#8B1E3F", founded:1583, mascot:"—", motto:"Nec temere nec timide", conference:"BUCS (UK)" },
   { id:"manchester", name:"University of Manchester", short:"Manchester", loc:"Manchester, UK", cty:"UK", rank:32, accept:50.0, tuition:24000, enroll:40000, tier:2, majors:["Engineering","Business","Medicine","CS"], color:"#660099" },
   { id:"kings-college", name:"King's College London", short:"King's College", loc:"London, UK", cty:"UK", rank:40, accept:39.0, tuition:26000, enroll:33000, tier:2, majors:["Medicine","Law","Dentistry","Business"], color:"#9D2235" },
@@ -936,8 +926,8 @@ const raw: Raw[] = [
   // ═══════════════════════════════════════════
   // INTERNATIONAL — CANADA
   // ═══════════════════════════════════════════
-  { id:"toronto", name:"University of Toronto", short:"U of T", loc:"Toronto, Canada", cty:"Canada", rank:21, accept:43.0, tuition:47380, enroll:97000, tier:1, majors:["CS","Life Sciences","Economics","Engineering"], color:"#002A5C", alumni:["Geoffrey Hinton","Margaret Atwood","Malcolm Gladwell"], summary:"U of T is Canada's research giant and home of deep learning. Geoffrey Hinton built the AI revolution here. For AI research, this is a genuine global destination.", founded:1827, mascot:"Varsity Blues", motto:"Velut arbor aevo", conference:"U Sports (Canada)" },
-  { id:"mcgill", name:"McGill University", short:"McGill", loc:"Montreal, Canada", cty:"Canada", rank:30, accept:46.0, tuition:22380, enroll:40000, tier:1, majors:["Medicine","Law","Engineering","Business"], color:"#ED1B2F", alumni:["William Shatner","Justin Trudeau","Leonard Cohen (dropped out)"], founded:1821, mascot:"Marty the Martlet", motto:"Grandescunt Aucta Labore", conference:"U Sports (Canada)" },
+  { id:"toronto", name:"University of Toronto", short:"U of T", loc:"Toronto, Canada", cty:"Canada", rank:21, accept:43.0, tuition:47380, enroll:97000, tier:1, majors:["CS","Life Sciences","Economics","Engineering"], color:"#002A5C", alumni:["Frederick Banting","Margaret Atwood","Malcolm Gladwell"], summary:"U of T is Canada's research giant and home of deep learning. Geoffrey Hinton built the AI revolution here. For AI research, this is a genuine global destination.", founded:1827, mascot:"Varsity Blues", motto:"Velut arbor aevo", conference:"U Sports (Canada)" },
+  { id:"mcgill", name:"McGill University", short:"McGill", loc:"Montreal, Canada", cty:"Canada", rank:30, accept:46.0, tuition:22380, enroll:40000, tier:1, majors:["Medicine","Law","Engineering","Business"], color:"#ED1B2F", alumni:["William Shatner","Justin Trudeau","Leonard Cohen"], founded:1821, mascot:"Marty the Martlet", motto:"Grandescunt Aucta Labore", conference:"U Sports (Canada)" },
   { id:"ubc", name:"University of British Columbia", short:"UBC", loc:"Vancouver, Canada", cty:"Canada", rank:34, accept:52.0, tuition:43088, enroll:68000, tier:1, majors:["CS","Business","Engineering","Medicine"], color:"#002145", founded:1908, mascot:"Thunderbird", motto:"Tuum Est", conference:"U Sports (Canada)" },
   { id:"waterloo", name:"University of Waterloo", short:"Waterloo", loc:"Waterloo, Canada", cty:"Canada", rank:112, accept:53.0, tuition:48100, enroll:42000, tier:1, majors:["CS","Engineering","Mathematics","Business"], color:"#FFC72C", summary:"Waterloo's co-op CS program is one of the world's best pathways into big tech. Silicon Valley companies recruit Waterloo grads at a stunning rate given the school's size." },
   { id:"queens", name:"Queen's University", short:"Queen's", loc:"Kingston, Canada", cty:"Canada", rank:200, accept:42.0, tuition:46000, enroll:25000, tier:2, majors:["Commerce","Engineering","Medicine","Law"], color:"#9B1B30" },
@@ -979,5 +969,36 @@ const raw: Raw[] = [
   { id:"deakin", name:"Deakin University", short:"Deakin", loc:"Melbourne, Australia", cty:"Australia", rank:300, accept:75.0, tuition:29000, enroll:61000, tier:3, majors:["Business","Education","Health Sciences","CS"], color:"#009B77" },
 ];
 
+// The same school was entered twice under two ids. Keep the first id, and send
+// the second one to it so old links and saved comparisons still work.
+const DUPLICATE_IDS: Record<string, string> = {
+  "harvey-mudd-2": "harvey-mudd",
+  "lehigh-u": "lehigh",
+  "gonzaga-2": "gonzaga",
+  "xavier-ohio": "xavier",
+  "creighton-2": "creighton",
+  "marquette-2": "marquette",
+  "babson-2": "babson",
+  "stetson-2": "stetson",
+  "usf": "south-florida",
+  "unm": "new-mexico",
+  "nd-state": "north-dakota-state",
+  "nmsu": "new-mexico-state",
+  "coppin-state-u": "coppin-state",
+  "idaho-state-2": "idaho-state",
+  "morehouse-2": "morehouse",
+  "langston-u": "langston",
+};
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const universities: University[] = ([...raw, ...(extraRaw as any[])] as Raw[]).map(build);
+export const universities: University[] = ([...raw, ...(extraRaw as any[])] as Raw[])
+  .filter((d) => !(d.id in DUPLICATE_IDS))
+  .map(build);
+
+const byId = new Map(universities.map((u) => [u.id, u]));
+
+/** Look a school up by id. Also accepts the old ids of merged duplicates. */
+export function findUniversity(id: string | null | undefined): University | undefined {
+  if (!id) return undefined;
+  return byId.get(DUPLICATE_IDS[id] ?? id);
+}

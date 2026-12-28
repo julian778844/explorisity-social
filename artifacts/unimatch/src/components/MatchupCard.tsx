@@ -1,18 +1,15 @@
 import { Link } from "wouter";
 import { ArrowRight } from "lucide-react";
 import { Matchup } from "@/data/matchups";
-import { universities } from "@/data/universities";
+import { findUniversity } from "@/data/universities";
+import SchoolLogo from "@/components/SchoolLogo";
 import { Badge } from "@/components/ui/badge";
 
 export default function MatchupCard({ matchup }: { matchup: Matchup }) {
-  const schoolA = universities.find(u => u.id === matchup.schoolA);
-  const schoolB = universities.find(u => u.id === matchup.schoolB);
+  const schoolA = findUniversity(matchup.schoolA);
+  const schoolB = findUniversity(matchup.schoolB);
 
   if (!schoolA || !schoolB) return null;
-
-  const total = matchup.votesA + matchup.votesB;
-  const pctA = Math.round((matchup.votesA / total) * 100);
-  const pctB = Math.round((matchup.votesB / total) * 100);
 
   return (
     <Link 
@@ -44,22 +41,15 @@ export default function MatchupCard({ matchup }: { matchup: Matchup }) {
           </p>
         </div>
 
-        <div className="mt-auto space-y-3">
-          <div className="flex items-center justify-between text-sm font-bold">
-            <span style={{ color: schoolA.color }}>{schoolA.shortName}</span>
-            <span className="text-muted-foreground text-xs uppercase tracking-widest">vs</span>
-            <span style={{ color: schoolB.color }}>{schoolB.shortName}</span>
+        <div className="mt-auto flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <SchoolLogo id={schoolA.id} name={schoolA.name} color={schoolA.color} size={44} rounded="xl" />
+            <span className="truncate text-sm font-bold">{schoolA.shortName}</span>
           </div>
-
-          <div className="h-1.5 w-full bg-muted/50 rounded-full overflow-hidden flex">
-            <div className="h-full" style={{ width: `${pctA}%`, backgroundColor: schoolA.color }} />
-            <div className="h-full" style={{ width: `${pctB}%`, backgroundColor: schoolB.color }} />
-          </div>
-
-          <div className="flex justify-between text-xs font-mono text-muted-foreground">
-            <span>{pctA}%</span>
-            <span>{(total / 1000).toFixed(1)}k votes</span>
-            <span>{pctB}%</span>
+          <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">vs</span>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="truncate text-right text-sm font-bold">{schoolB.shortName}</span>
+            <SchoolLogo id={schoolB.id} name={schoolB.name} color={schoolB.color} size={44} rounded="xl" />
           </div>
         </div>
 

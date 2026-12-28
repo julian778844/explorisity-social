@@ -15,7 +15,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { universities } from "@/data/universities";
+import { findUniversity, universities } from "@/data/universities";
+import SchoolLogo from "@/components/SchoolLogo";
 
 interface UniversitySelectorProps {
   value: string;
@@ -26,7 +27,7 @@ interface UniversitySelectorProps {
 export default function UniversitySelector({ value, onChange, placeholder = "Select university..." }: UniversitySelectorProps) {
   const [open, setOpen] = useState(false);
 
-  const selectedUni = universities.find((u) => u.id === value);
+  const selectedUni = findUniversity(value);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -35,15 +36,12 @@ export default function UniversitySelector({ value, onChange, placeholder = "Sel
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-full justify-between bg-card border-border hover:bg-muted hover:text-foreground"
+          className="h-12 w-full min-w-0 justify-between rounded-xl bg-card border-border hover:bg-muted hover:text-foreground"
         >
           {selectedUni ? (
-            <div className="flex items-center gap-2">
-              <div 
-                className="w-3 h-3 rounded-full" 
-                style={{ backgroundColor: selectedUni.color }}
-              />
-              {selectedUni.shortName}
+            <div className="flex min-w-0 items-center gap-2">
+              <SchoolLogo id={selectedUni.id} name={selectedUni.name} color={selectedUni.color} size={28} rounded="md" />
+              <span className="truncate font-semibold">{selectedUni.shortName}</span>
             </div>
           ) : (
             <span className="text-muted-foreground">{placeholder}</span>
@@ -60,7 +58,7 @@ export default function UniversitySelector({ value, onChange, placeholder = "Sel
               {universities.map((uni) => (
                 <CommandItem
                   key={uni.id}
-                  value={uni.name}
+                  value={`${uni.name} ${uni.shortName} ${uni.location}`}
                   onSelect={() => {
                     onChange(uni.id);
                     setOpen(false);
@@ -75,7 +73,7 @@ export default function UniversitySelector({ value, onChange, placeholder = "Sel
                   <Check
                     className={cn(
                       "ml-auto h-4 w-4 text-primary",
-                      value === uni.id ? "opacity-100" : "opacity-0"
+                      selectedUni?.id === uni.id ? "opacity-100" : "opacity-0"
                     )}
                   />
                 </CommandItem>

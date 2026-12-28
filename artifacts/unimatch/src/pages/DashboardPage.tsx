@@ -1,19 +1,13 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { universities } from "@/data/universities";
+import { findUniversity, universities } from "@/data/universities";
 import { BookmarkPlus, Trash2, Zap, TrendingUp, BarChart2, ArrowRight, User } from "lucide-react";
 
-const defaultSaved = ["mit", "stanford", "cmu", "harvard"];
-const defaultComparisons = [
-  { a: "mit", b: "stanford", date: "May 5, 2026" },
-  { a: "harvard", b: "yale", date: "May 4, 2026" },
-  { a: "columbia", b: "nyu", date: "May 3, 2026" },
-];
 
 export default function DashboardPage() {
-  const [saved, setSaved] = useState<string[]>(defaultSaved);
-  const [comparisons, setComparisons] = useState(defaultComparisons);
+  const [saved, setSaved] = useState<string[]>([]);
+  const [comparisons, setComparisons] = useState<{ a: string; b: string; date: string }[]>([]);
 
   const savedUnis = universities.filter(u => saved.includes(u.id));
   const allUnis = universities.filter(u => !saved.includes(u.id));
@@ -39,12 +33,10 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">
+      <div className="grid grid-cols-2 gap-4 mb-10">
         {[
           { label: "Saved Schools", value: saved.length, icon: BookmarkPlus, color: "text-[hsl(var(--accent))]" },
           { label: "Comparisons", value: comparisons.length, icon: BarChart2, color: "text-[hsl(165_38%_36%)]" },
-          { label: "Votes Cast", value: 7, icon: Zap, color: "text-orange-400" },
-          { label: "Schools Explored", value: 12, icon: TrendingUp, color: "text-emerald-400" },
         ].map(s => {
           const Icon = s.icon;
           return (
@@ -136,8 +128,8 @@ export default function DashboardPage() {
 
           <div className="space-y-3">
             {comparisons.map((c, i) => {
-              const a = universities.find(u => u.id === c.a);
-              const b = universities.find(u => u.id === c.b);
+              const a = findUniversity(c.a);
+              const b = findUniversity(c.b);
               if (!a || !b) return null;
               return (
                 <motion.div

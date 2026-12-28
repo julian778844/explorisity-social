@@ -59,7 +59,7 @@ export default function UniversityCard({ university, rank }: { university: Unive
           </div>
         </div>
         <div className="bg-muted/50 rounded-lg p-3 flex items-center justify-between">
-          <span className="text-xs text-muted-foreground">Med. Salary</span>
+          <span className="text-xs text-muted-foreground">Est. salary</span>
           <span className="font-mono font-bold flex items-center gap-1">
             <TrendingUp className="w-3 h-3 text-emerald-400" />
             ${(university.careerOutcomes.medianSalary / 1000).toFixed(0)}k

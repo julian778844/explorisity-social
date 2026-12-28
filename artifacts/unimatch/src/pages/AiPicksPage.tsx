@@ -220,7 +220,7 @@ export default function AiPicksPage() {
                     </div>
                     <p className="text-sm text-muted-foreground line-clamp-2 mb-3">{uni.aiSummary}</p>
                     <div className="flex flex-wrap gap-3 text-xs">
-                      <span className="text-emerald-400 font-mono">${(uni.careerOutcomes.medianSalary / 1000).toFixed(0)}k median</span>
+                      <span className="text-emerald-400 font-mono">${(uni.careerOutcomes.medianSalary / 1000).toFixed(0)}k est. salary</span>
                       <span className="text-muted-foreground">{uni.acceptanceRate}% accept</span>
                       <span className="text-[hsl(var(--accent))]">Value {uni.valueScore}/100</span>
                     </div>

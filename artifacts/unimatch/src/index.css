@@ -157,6 +157,12 @@
       radial-gradient(ellipse 60% 40% at 0% 30%, hsl(41 70% 60% / 0.05), transparent 50%);
     background-attachment: fixed;
   }
+  h1, h2 {
+    font-family: var(--app-font-display);
+    font-optical-sizing: auto;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
   .font-display {
     font-family: var(--app-font-display);
     font-optical-sizing: auto;

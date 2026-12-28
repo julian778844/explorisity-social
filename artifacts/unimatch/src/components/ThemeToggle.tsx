@@ -42,7 +42,7 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={cycle}
-      className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card/80 backdrop-blur transition hover:bg-muted"
+      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card/80 backdrop-blur transition hover:bg-muted"
       title={`Theme: ${current.label}`}
       aria-label={`Theme: ${current.label}`}
     >

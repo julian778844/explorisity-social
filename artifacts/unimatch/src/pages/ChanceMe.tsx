@@ -1,100 +1,80 @@
 import { useState } from "react";
+import { Link } from "wouter";
+import UniversitySelector from "@/components/UniversitySelector";
+import SchoolLogo from "@/components/SchoolLogo";
+import { findUniversity } from "@/data/universities";
+import { estimateFit, type Fit } from "@/lib/chance";
 
-type ChanceResult = {
-  category: "Reach" | "Target" | "Likely";
-  score: number;
-  summary: string;
-  nextSteps: string[];
+const BADGE: Record<Fit, string> = {
+  Reach: "bg-destructive text-destructive-foreground",
+  Target: "bg-accent text-accent-foreground",
+  Likely: "bg-emerald-700 text-white",
 };
 
+const field = "h-12 w-full rounded-xl border border-border bg-card px-4 text-sm focus:border-primary focus:outline-none";
+const label = "mb-1.5 block text-sm font-bold";
+
 export default function ChanceMe() {
-  const [form, setForm] = useState({
-    gpa: "",
-    testType: "SAT",
-    testScore: "",
-    intendedMajor: "",
-    country: "",
-    demographicBackground: "",
-    school: ""
-  });
+  const [schoolId, setSchoolId] = useState("");
+  const [gpa, setGpa] = useState("");
+  const [test, setTest] = useState<"SAT" | "ACT">("SAT");
+  const [score, setScore] = useState("");
 
-  const [result, setResult] = useState<ChanceResult | null>(null);
-
-  function estimateChance() {
-    const gpa = Number(form.gpa || 0);
-    const testScore = Number(form.testScore || 0);
-    let score = 45;
-
-    if (gpa >= 3.8) score += 20;
-    else if (gpa >= 3.4) score += 10;
-
-    if (form.testType === "SAT" && testScore >= 1450) score += 20;
-    if (form.testType === "ACT" && testScore >= 32) score += 20;
-    if (form.testType === "MCAT" && testScore >= 515) score += 20;
-    if (form.testType === "LSAT" && testScore >= 165) score += 20;
-    if (form.testType === "GMAT" && testScore >= 700) score += 20;
-
-    score = Math.max(5, Math.min(score, 95));
-    const category = score >= 70 ? "Likely" : score >= 45 ? "Target" : "Reach";
-
-    setResult({
-      category,
-      score,
-      summary: `${form.school || "This school"} looks like a ${category.toLowerCase()} option based on the information provided.`,
-      nextSteps: [
-        "Compare this school with two similar programs.",
-        "Review student communities for real applicant experiences.",
-        "Save this school to your profile.",
-        "Explore rankings connected to your intended major."
-      ]
-    });
-  }
+  const school = findUniversity(schoolId);
+  const g = Number(gpa);
+  const s = Number(score);
+  const gpaOk = gpa !== "" && g > 0 && g <= 4;
+  const scoreOk = score === "" || (test === "SAT" ? s >= 400 && s <= 1600 : s >= 1 && s <= 36);
+  const fit = school && gpaOk && scoreOk ? estimateFit(school.acceptanceRate, g, test, score === "" ? null : s) : null;
 
   return (
-    <main className="mx-auto max-w-5xl p-6 space-y-8">
-      <section>
-        <p className="text-sm font-medium text-gray-500">Admissions discovery</p>
-        <h1 className="text-3xl font-bold">Chance Me</h1>
-        <p className="mt-2 text-gray-600">
-          Get a quick admissions-style estimate and discover schools, rankings, and student communities that match your profile.
-        </p>
+    <div className="mx-auto min-h-screen max-w-3xl px-4 py-10">
+      <h1 className="text-4xl font-extrabold">Chance Me</h1>
+      <p className="mt-2 text-muted-foreground">See if a school looks like a reach, target or likely.</p>
+
+      <section className="mt-8 grid gap-5 rounded-3xl border border-border bg-card p-6 shadow-sm sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <span className={label}>School</span>
+          <UniversitySelector value={schoolId} onChange={setSchoolId} placeholder="Pick a school" />
+        </div>
+        <div>
+          <label className={label} htmlFor="gpa">Unweighted GPA (out of 4.0)</label>
+          <input id="gpa" className={field} type="number" inputMode="decimal" min="0" max="4" step="0.01" value={gpa} onChange={(e) => setGpa(e.target.value)} />
+          {gpa !== "" && !gpaOk && <p className="mt-1 text-xs text-destructive">Enter a GPA up to 4.0.</p>}
+        </div>
+        <div>
+          <label className={label} htmlFor="score">Test score (optional)</label>
+          <div className="flex gap-2">
+            <select aria-label="Test" className={`${field} w-24`} value={test} onChange={(e) => setTest(e.target.value as "SAT" | "ACT")}>
+              <option>SAT</option>
+              <option>ACT</option>
+            </select>
+            <input id="score" className={field} type="number" inputMode="numeric" value={score} onChange={(e) => setScore(e.target.value)} />
+          </div>
+          {!scoreOk && <p className="mt-1 text-xs text-destructive">{test === "SAT" ? "SAT scores run from 400 to 1600." : "ACT scores run from 1 to 36."}</p>}
+        </div>
       </section>
 
-      <section className="grid gap-4 rounded-2xl border bg-white p-5 shadow-sm md:grid-cols-2">
-        <input className="rounded-xl border p-3" placeholder="School of interest" value={form.school} onChange={(e) => setForm({ ...form, school: e.target.value })} />
-        <input className="rounded-xl border p-3" placeholder="GPA" value={form.gpa} onChange={(e) => setForm({ ...form, gpa: e.target.value })} />
-        <select className="rounded-xl border p-3" value={form.testType} onChange={(e) => setForm({ ...form, testType: e.target.value })}>
-          <option>SAT</option>
-          <option>ACT</option>
-          <option>MCAT</option>
-          <option>LSAT</option>
-          <option>GMAT</option>
-        </select>
-        <input className="rounded-xl border p-3" placeholder="Test score" value={form.testScore} onChange={(e) => setForm({ ...form, testScore: e.target.value })} />
-        <input className="rounded-xl border p-3" placeholder="Intended major or program" value={form.intendedMajor} onChange={(e) => setForm({ ...form, intendedMajor: e.target.value })} />
-        <input className="rounded-xl border p-3" placeholder="Country" value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} />
-        <input className="rounded-xl border p-3 md:col-span-2" placeholder="Optional demographic background" value={form.demographicBackground} onChange={(e) => setForm({ ...form, demographicBackground: e.target.value })} />
-        <button onClick={estimateChance} className="rounded-xl bg-black px-5 py-3 font-semibold text-white md:col-span-2">Estimate my chance</button>
-      </section>
-
-      {result && (
-        <section className="rounded-2xl border bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
+      {school && fit && (
+        <section className="mt-6 rounded-3xl border border-border bg-card p-6 shadow-sm" aria-live="polite">
+          <div className="flex items-center gap-4">
+            <SchoolLogo id={school.id} name={school.name} color={school.color} size={64} rounded="xl" />
             <div>
-              <p className="text-sm text-gray-500">Estimated fit</p>
-              <h2 className="text-2xl font-bold">{result.category}</h2>
+              <h2 className="text-xl font-bold">{school.shortName}</h2>
+              <span className={`mt-1 inline-block rounded-full px-3 py-1 text-sm font-bold ${BADGE[fit]}`}>{fit}</span>
             </div>
-            <div className="text-3xl font-bold">{result.score}%</div>
           </div>
-          <p className="mt-4 text-gray-700">{result.summary}</p>
-          <div className="mt-5">
-            <h3 className="font-semibold">Recommended next steps</h3>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-gray-700">
-              {result.nextSteps.map((step) => <li key={step}>{step}</li>)}
-            </ul>
-          </div>
+          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+            {school.acceptanceRate < 20
+              ? `${school.shortName} accepts about ${school.acceptanceRate}% of applicants, so it's a reach for everyone.`
+              : `Based on your numbers and a ${school.acceptanceRate}% acceptance rate.`}{" "}
+            This is a rough guide, not a prediction. Essays, courses, activities and your major all matter too.
+          </p>
+          <Link href={`/compare?a=${school.id}`} className="mt-4 inline-block text-sm font-bold text-primary hover:underline">
+            Compare {school.shortName} with another school
+          </Link>
         </section>
       )}
-    </main>
+    </div>
   );
 }

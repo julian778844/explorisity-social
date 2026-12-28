@@ -24,6 +24,18 @@ interface UniversitySelectorProps {
   placeholder?: string;
 }
 
+// Exact and leading matches first, so "Penn State" finds the main campus before its branches.
+function rankMatch(value: string, search: string): number {
+  const q = search.trim().toLowerCase();
+  if (!q) return 1;
+  const text = value.toLowerCase();
+  const [name, short, id] = text.split("|");
+  if (short === q || name === q || id === q) return 1;
+  if (name.startsWith(q) || short.startsWith(q)) return 0.8;
+  if (text.includes(q)) return 0.6;
+  return q.split(/\s+/).every((word) => text.includes(word)) ? 0.4 : 0;
+}
+
 export default function UniversitySelector({ value, onChange, placeholder = "Select university..." }: UniversitySelectorProps) {
   const [open, setOpen] = useState(false);
 
@@ -50,7 +62,7 @@ export default function UniversitySelector({ value, onChange, placeholder = "Sel
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[300px] p-0 bg-card/95 backdrop-blur-xl border-border">
-        <Command className="bg-transparent">
+        <Command className="bg-transparent" filter={rankMatch}>
           <CommandInput placeholder="Search university..." className="border-none focus:ring-0" />
           <CommandList>
             <CommandEmpty>No university found.</CommandEmpty>
@@ -58,7 +70,7 @@ export default function UniversitySelector({ value, onChange, placeholder = "Sel
               {universities.map((uni) => (
                 <CommandItem
                   key={uni.id}
-                  value={`${uni.name} ${uni.shortName} ${uni.location}`}
+                  value={`${uni.name}|${uni.shortName}|${uni.id}|${uni.location}`}
                   onSelect={() => {
                     onChange(uni.id);
                     setOpen(false);

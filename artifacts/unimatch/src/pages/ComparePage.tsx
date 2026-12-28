@@ -123,7 +123,7 @@ function Matchup({ a, b }: { a: University; b: University }) {
               ? "Too close to call."
               : `${v.winner.shortName} scores higher than ${v.loser.shortName}.`}
           </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-relaxed text-muted-foreground">
+          <p className="mx-auto mt-3 max-w-2xl text-balance text-center text-sm leading-relaxed text-muted-foreground">
             The score is 40% selectivity, 35% ranking and 25% affordability. It can't tell you which school fits you.
             {mixedRanks && " US schools use a national ranking and others use a world ranking, so treat this score as rough."}
           </p>

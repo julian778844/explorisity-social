@@ -36,7 +36,7 @@ export default function UniversitySelector({ value, onChange, placeholder = "Sel
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="h-12 w-full min-w-0 justify-between rounded-xl bg-card border-border hover:bg-muted hover:text-foreground"
+          className="h-12 w-full min-w-0 justify-between rounded-xl px-3 sm:px-4 bg-card border-border hover:bg-muted hover:text-foreground"
         >
           {selectedUni ? (
             <div className="flex min-w-0 items-center gap-2">
@@ -46,7 +46,7 @@ export default function UniversitySelector({ value, onChange, placeholder = "Sel
           ) : (
             <span className="text-muted-foreground">{placeholder}</span>
           )}
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          <ChevronsUpDown className="ml-1 hidden h-4 w-4 shrink-0 opacity-50 sm:block" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[300px] p-0 bg-card/95 backdrop-blur-xl border-border">

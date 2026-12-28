@@ -104,13 +104,6 @@ export default function Nav() {
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <ThemeToggle />
             <NotificationBell />
-            <Link
-              href="/search"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card md:hidden"
-              aria-label="Search"
-            >
-              <SearchIcon className="h-4 w-4" />
-            </Link>
 
 
 {user && (

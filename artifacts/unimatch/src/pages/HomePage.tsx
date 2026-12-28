@@ -141,7 +141,7 @@ export default function HomePage() {
           <EasyPostWidget compact />
 
           <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
-            <img src="/student-journey-campus.svg" alt="Students walking on an academic campus" className="h-52 w-full object-cover" />
+            <img src="/student-journey-campus.svg" alt="Students walking on an academic campus" className="h-52 w-full object-cover object-top" />
             <div className="p-5">
               <div className="mb-3 flex items-center gap-2">
                 <MessageCircle className="h-5 w-5 text-primary" />

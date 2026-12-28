@@ -77,7 +77,7 @@ export function Wordmark({ size = "md", withTagline = false }: WordmarkProps) {
       </div>
 
       {withTagline && (
-        <div className="mt-1 text-[10px] font-black uppercase tracking-[0.18em] text-muted-foreground">
+        <div className="mt-1 hidden text-[10px] sm:block font-black uppercase tracking-[0.18em] text-muted-foreground">
           Explore · Compare · Connect
         </div>
       )}
